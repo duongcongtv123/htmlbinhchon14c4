@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ELITE VOTING SYSTEM - VIP EDITION</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Roboto:wght@300;400;700&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.0/Sortable.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+      :root {
+        --neon-blue: #00f3ff;
+        --neon-pink: #ff00ff;
+        --neon-purple: #bc13fe;
+        --dark-bg: #050505;
+      }
+
+      body {
+        font-family: "Roboto", sans-serif;
+        background-color: var(--dark-bg);
+        color: #fff;
+        margin: 0;
+        overflow-x: hidden;
+        background-image: radial-gradient(
+            circle at 20% 30%,
+            rgba(0, 243, 255, 0.05) 0%,
+            transparent 40%
+          ),
+          radial-gradient(
+            circle at 80% 70%,
+            rgba(255, 0, 255, 0.05) 0%,
+            transparent 40%
+          );
+      }
+
+      /* Hiệu ứng VIP PRO cho Tiêu đề */
+      .header-title {
+        font-family: "Orbitron", sans-serif;
+        font-size: 3.5rem;
+        text-align: center;
+        margin: 40px 0;
+        background: linear-gradient(
+          90deg,
+          var(--neon-blue),
+          var(--neon-pink),
+          var(--neon-blue)
+        );
+        background-size: 200% auto;
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        animation: shine 3s linear infinite;
+        text-shadow: 0 0 20px rgba(0, 243, 255, 0.3);
+      }
+
+      @keyframes shine {
+        to {
+          background-position: 200% center;
+        }
+      }
+
+      /* Sảnh Chính (Lobby) */
+      #lobby {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        min-height: 100vh;
+        padding: 20px;
+      }
+
+      .main-card {
+        background: rgba(20, 20, 20, 0.7);
+        backdrop-filter: blur(20px);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 24px;
+        padding: 40px;
+        width: 90%;
+        max-width: 1300px;
+        box-shadow: 0 0 50px rgba(0, 0, 0, 0.5);
+        position: relative;
+        overflow: hidden;
+      }
+
+      .main-card::before {
+        content: "";
+        position: absolute;
+        top: -2px;
+        left: -2px;
+        right: -2px;
+        bottom: -2px;
+        background: linear-gradient(
+          45deg,
+          var(--neon-blue),
+          transparent,
+          var(--neon-pink)
+        );
+        z-index: -1;
+        border-radius: 26px;
+        opacity: 0.3;
+      }
+
+      /* Nút Bấm VIP */
+      .btn-vip {
+        font-family: "Orbitron", sans-serif;
+        padding: 18px 45px;
+        font-size: 1.2rem;
+        font-weight: 700;
+        border: none;
+        border-radius: 12px;
+        cursor: pointer;
+        transition: 0.4s;
+        text-transform: uppercase;
+        letter-spacing: 2px;
+        position: relative;
+        margin: 10px;
+      }
+
+      .btn-primary {
+        background: var(--neon-blue);
+        color: #000;
+        box-shadow: 0 0 20px rgba(0, 243, 255, 0.4);
+      }
+
+      .btn-primary:hover {
+        transform: translateY(-5px) scale(1.05);
+        box-shadow: 0 0 40px rgba(0, 243, 255, 0.8);
+      }
+
+      /* Bảng kết quả Pro */
+      .table-container {
+        margin-top: 30px;
+        overflow-x: auto;
+        border-radius: 15px;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 0 8px;
+      }
+
+      th {
+        font-family: "Orbitron", sans-serif;
+        color: var(--neon-blue);
+        padding: 15px;
+        text-transform: uppercase;
+        font-size: 0.8rem;
+        border-bottom: 2px solid var(--neon-blue);
+      }
+
+      td {
+        background: rgba(255, 255, 255, 0.03);
+        padding: 15px;
+        text-align: center;
+        border-top: 1px solid rgba(255, 255, 255, 0.05);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      }
+
+      /* Giao diện Drag & Drop */
+      .drag-item {
+        background: rgba(255, 255, 255, 0.05);
+        margin: 10px 0;
+        padding: 20px;
+        border-radius: 15px;
+        border-left: 5px solid var(--neon-pink);
+        display: flex;
+        align-items: center;
+        cursor: move;
+        font-size: 1.1rem;
+        transition: 0.3s;
+      }
+
+      .drag-item:hover {
+        background: rgba(255, 255, 255, 0.1);
+        transform: translateX(10px);
+        border-left-color: var(--neon-blue);
+      }
+
+      .rank-num {
+        width: 40px;
+        font-weight: 900;
+        color: var(--neon-pink);
+        font-family: "Orbitron";
+      }
+
+      /* Hiệu ứng nhạc & Âm thanh */
+      #audio-controls {
+        position: fixed;
+        bottom: 20px;
+        right: 20px;
+        z-index: 1000;
+      }
+    </style>
+  </head>
+  <body>
+    <audio id="bgMusic" loop>
+      <source
+        src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-8.mp3"
+        type="audio/mpeg"
+      />
+    </audio>
+    <audio id="clickSound">
+      <source
+        src="https://assets.mixkit.co/active_storage/sfx/2571/2571-preview.mp3"
+        type="audio/mpeg"
+      />
+    </audio>
+
+    <div id="lobby">
+      <h1 class="header-title">Sự kiện bình chọn</h1>
+
+      <div class="main-card">
+        <div
+          style="
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-bottom: 30px;
+          "
+        >
+          <button class="btn-vip btn-primary" onclick="startVoting()">
+            BẮT ĐẦU VOTE
+          </button>
+          <button
+            class="btn-vip"
+            style="background: #22c55e; color: white"
+            onclick="exportExcel()"
+          >
+            XUẤT EXCEL
+          </button>
+        </div>
+
+        <div class="table-container">
+          <table id="resultTable">
+            <thead>
+              <tr id="headerRow"></tr>
+            </thead>
+            <tbody id="resultBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div id="voting-screen" style="display: none; padding: 50px 20px">
+      <div class="main-card" style="max-width: 800px; margin: auto">
+        <div id="step-name">
+          <h2 style="font-family: 'Orbitron'; color: var(--neon-blue)">
+            DANH TÍNH CỦA BẠN
+          </h2>
+          <input
+            type="text"
+            id="voterName"
+            placeholder="NHẬP HỌ TÊN..."
+            style="
+              width: 100%;
+              padding: 20px;
+              background: rgba(0, 0, 0, 0.5);
+              border: 2px solid var(--neon-blue);
+              border-radius: 12px;
+              color: white;
+              font-size: 1.2rem;
+              margin: 20px 0;
+            "
+          />
+          <button class="btn-vip btn-primary" onclick="confirmName()">
+            XÁC NHẬN
+          </button>
+        </div>
+
+        <div id="step-voting" style="display: none">
+          <h2
+            id="voteTitle"
+            style="font-family: 'Orbitron'; color: var(--neon-pink)"
+          ></h2>
+          <p style="opacity: 0.7">Kéo thả để sắp xếp vị trí cao nhất lên đầu</p>
+          <div id="sortList"></div>
+          <button
+            class="btn-vip btn-primary"
+            onclick="nextStep()"
+            style="margin-top: 30px"
+          >
+            XÁC NHẬN THỨ HẠNG
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // Danh sách nạp từ PDF
+      const members = [
+        { n: "Nguyễn Trọng An", g: "Nam" },
+        { n: "Đoàn Thị Ngọc Anh", g: "Nữ" },
+        { n: "Lê Hải Anh", g: "Nam" },
+        { n: "Nguyễn Việt Anh", g: "Nam" },
+        { n: "Phạm Hoàng Anh", g: "Nam" },
+        { n: "Vũ Đức Anh", g: "Nam" },
+        { n: "Hoàng Đức Bình", g: "Nam" },
+        { n: "Nguyễn Bảo Châu", g: "Nam" },
+        { n: "Nguyễn Phan Hà Chi", g: "Nữ" },
+        { n: "Đặng Tiến Đạt", g: "Nam" },
+        { n: "Nguyễn Mạnh Đạt", g: "Nam" },
+        { n: "Trần Đức Dương", g: "Nam" },
+        { n: "Phạm Hương Giang", g: "Nữ" },
+        { n: "Nguyễn Ngọc Hà", g: "Nữ" },
+        { n: "Nguyễn Gia Hân", g: "Nữ" },
+        { n: "Nguyễn Danh Tuấn Hùng", g: "Nam" },
+        { n: "Vũ Anh Khoa", g: "Nam" },
+        { n: "Bùi Bảo Khôi", g: "Nam" },
+        { n: "Hoàng Tuệ Lâm", g: "Nữ" },
+        { n: "Nguyễn Hiểu Lâm", g: "Nữ" },
+        { n: "Đỗ Phương Linh", g: "Nữ" },
+        { n: "Nghiêm Phương Linh", g: "Nữ" },
+        { n: "Đỗ Hoàng Tấn Lộc", g: "Nam" },
+        { n: "Đinh Thị Hoàng Mai", g: "Nữ" },
+        { n: "Trịnh Xuân Mạnh", g: "Nam" },
+        { n: "Phạm Hà Ngọc Minh", g: "Nữ" },
+        { n: "Nguyễn Bá Nguyên", g: "Nam" },
+        { n: "Nguyễn Vũ Thảo Nguyên", g: "Nữ" },
+        { n: "Nguyễn Yến Nhi", g: "Nữ" },
+        { n: "Phạm Thị Bích Nhi", g: "Nữ" },
+        { n: "Nguyễn Nam Phong", g: "Nam" },
+        { n: "Phạm Thị Thảo", g: "Nữ" },
+        { n: "Vũ Đức Thọ", g: "Nam" },
+        { n: "Đinh Hà Thu", g: "Nữ" },
+        { n: "Nguyễn Huyền Trang", g: "Nữ" },
+        { n: "Phạm Huyền Trang", g: "Nữ" },
+        { n: "Phạm Minh Trí", g: "Nam" },
+        { n: "Chu Anh Tuấn", g: "Nam" },
+      ];
+
+      let voteHistory = JSON.parse(localStorage.getItem("elite_votes")) || [];
+      let currentVoter = "";
+      let currentGender = "Nam";
+      let tempMaleRank = [];
+
+      function playClick() {
+        document.getElementById("clickSound").play();
+      }
+
+      function startVoting() {
+        playClick();
+        document.getElementById("bgMusic").play();
+        document.getElementById("lobby").style.display = "none";
+        document.getElementById("voting-screen").style.display = "block";
+      }
+
+      function initTable() {
+        const header = document.getElementById("headerRow");
+        header.innerHTML = "<th>HỌ VÀ TÊN</th><th>KẾT QUẢ</th>";
+        for (let i = 1; i <= 20; i++) header.innerHTML += `<th>${i}</th>`;
+        renderResults();
+      }
+
+      function renderResults() {
+        const body = document.getElementById("resultBody");
+        body.innerHTML = "";
+        const sorted = [...voteHistory].sort((a, b) =>
+          a.voter.localeCompare(b.voter)
+        );
+
+        sorted.forEach((v) => {
+          let rowM = `<tr><td rowspan="2" style="font-weight:700; color:var(--neon-blue)">${v.voter}</td><td style="color:var(--neon-blue)">NAM</td>`;
+          v.mRank.forEach((name) => (rowM += `<td>${name}</td>`));
+          rowM += "</tr>";
+
+          let rowF = `<tr><td style="color:var(--neon-pink)">NỮ</td>`;
+          v.fRank.forEach((name) => (rowF += `<td>${name}</td>`));
+          rowF += `<td colspan="2"></td></tr>`;
+
+          body.innerHTML += rowM + rowF;
+        });
+      }
+
+      function confirmName() {
+        currentVoter = document.getElementById("voterName").value.trim();
+        if (!currentVoter) return alert("Vui lòng nhập tên!");
+        playClick();
+        document.getElementById("step-name").style.display = "none";
+        document.getElementById("step-voting").style.display = "block";
+        loadSortList("Nam");
+      }
+
+      function loadSortList(gender) {
+        currentGender = gender;
+        const list = members.filter((m) => m.g === gender);
+        const container = document.getElementById("sortList");
+        document.getElementById("voteTitle").innerText =
+          gender === "Nam" ? "VOTE ĐẸP TRAI NHẤT" : "VOTE XINH GÁI NHẤT";
+
+        container.innerHTML = "";
+        list.forEach((item, idx) => {
+          container.innerHTML += `<div class="drag-item" data-name="${
+            item.n
+          }"><span class="rank-num">${idx + 1}</span> ${item.n}</div>`;
+        });
+
+        new Sortable(container, { animation: 150 });
+      }
+
+      function nextStep() {
+        playClick();
+        const items = document.querySelectorAll(".drag-item");
+        const rank = Array.from(items).map((i) => i.getAttribute("data-name"));
+
+        if (currentGender === "Nam") {
+          tempMaleRank = rank;
+          loadSortList("Nữ");
+        } else {
+          voteHistory.push({
+            voter: currentVoter,
+            mRank: tempMaleRank,
+            fRank: rank,
+          });
+          localStorage.setItem("elite_votes", JSON.stringify(voteHistory));
+          location.reload();
+        }
+      }
+
+      function exportExcel() {
+        const excelData = [];
+        voteHistory.forEach((v) => {
+          excelData.push({
+            "Người bầu": v.voter,
+            "Giới tính": "Nam",
+            ...Object.assign({}, v.mRank),
+          });
+          excelData.push({
+            "Người bầu": v.voter,
+            "Giới tính": "Nữ",
+            ...Object.assign({}, v.fRank),
+          });
+        });
+        const ws = XLSX.utils.json_to_sheet(excelData);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "Votes");
+        XLSX.writeFile(wb, "Elite_Voting_Results.xlsx");
+      }
+
+      window.onload = initTable;
+    </script>
+  </body>
+</html>
